@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>四島棒球｜初始建角與選角</title>
+  <style>
+    :root { --bg: #0f1419; --panel: #19222c; --line: #2d3b4a; --text: #eef3f8; --accent: #4caf50; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 18px; }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+    input, select, button, a.btn { background: #10171e; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 14px; text-decoration: none; }
+    .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+    .check { display: flex; align-items: center; gap: 6px; background: #10171e; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    button.primary { background: var(--accent); color: #08130a; font-weight: 700; border-color: var(--accent); cursor: pointer; }
+    .preview { margin-top: 14px; background: #10171e; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 13px; white-space: pre-wrap; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2 style="margin:0 0 14px;">初始建角／測試選角</h2>
+
+      <div class="row">
+        <label>球員名稱
+          <input id="playerName" placeholder="輸入名稱（可留空）" />
+        </label>
+        <label>所屬球隊
+          <select id="teamSelect"></select>
+        </label>
+      </div>
+
+      <div class="row">
+        <label>路線
+          <select id="roleSelect">
+            <option value="pitcher">投手</option>
+            <option value="batter">野手</option>
+          </select>
+        </label>
+        <label id="handOrStyleLabel">慣用手／投法
+          <select id="pitchStyleSelect"></select>
+        </label>
+      </div>
+
+      <div id="pitcherBox">
+        <label>投球慣用手
+          <select id="throwsSelect">
+            <option value="R">右投 (R)</option>
+            <option value="L">左投 (L)</option>
+          </select>
+        </label>
+        <div style="margin-top:10px;font-size:14px;">
+          球種選擇（從 <code>config/pitch_catalog.json</code> 動態載入，上限 <span id="maxPitchText">4</span> 種）：
+          <div class="checks" id="pitchChecks"></div>
+        </div>
+      </div>
+
+      <div id="batterBox" style="display:none;">
+        <div class="row">
+          <label>守備位置
+            <select id="positionSelect"></select>
+          </label>
+          <label>左右打
+            <select id="batsSelect"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="saveBtn" type="button">儲存並同步存檔</button>
+        <a class="btn" href="./lobby.html">前往賽程大廳</a>
+        <a class="btn" href="./index.html">回首頁</a>
+      </div>
+
+      <div class="preview" id="previewBox">尚未儲存</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { buildPlayerProfile } from "../src/player_builder.js";
+    import { loadSaveWithCloud, saveLocalSave } from "../src/save_sync.js";
+
+    const roleSelect = document.getElementById("roleSelect");
+    const pitcherBox = document.getElementById("pitcherBox");
+    const batterBox = document.getElementById("batterBox");
+    const pitchChecks = document.getElementById("pitchChecks");
+    const previewBox = document.getElementById("previewBox");
+
+    let catalog = null;
+    let savedState = { profileId: "default", myTeam: "", season: 1 };
+
+    function syncRoleUI() {
+      const isPitcher = roleSelect.value === "pitcher";
+      pitcherBox.style.display = isPitcher ? "block" : "none";
+      batterBox.style.display = isPitcher ? "none" : "block";
+    }
+
+    function getSelectedPitches(maxCount) {
+      const checked = [...pitchChecks.querySelectorAll("input:checked")].map(el => el.value);
+      return checked.slice(0, maxCount);
+    }
+
+    function currentProfile() {
+      const maxP = catalog?.max_selected_default ?? 4;
+      return buildPlayerProfile({
+        name: document.getElementById("playerName").value,
+        team: document.getElementById("teamSelect").value,
+        role: roleSelect.value,
+        throwsHand: document.getElementById("throwsSelect").value,
+        pitchStyle: document.getElementById("pitchStyleSelect").value,
+        pitches: getSelectedPitches(maxP),
+        position: document.getElementById("positionSelect").value,
+        batsHand: document.getElementById("batsSelect").value,
+        maxPitches: maxP,
+      });
+    }
+
+    function renderPreview() {
+      previewBox.textContent = JSON.stringify(currentProfile(), null, 2);
+    }
+
+    roleSelect.onchange = () => { syncRoleUI(); renderPreview(); };
+
+    Promise.all([
+      fetch("../config/opening_spec.json").then(r => r.json()),
+      fetch("../config/pitch_catalog.json").then(r => r.json()),
+      loadSaveWithCloud(),
+    ]).then(([spec, pitchCat, saved]) => {
+      catalog = pitchCat;
+      if (saved) savedState = { ...savedState, ...saved };
+
+      const teams = spec?.teams?.pro_16 || [];
+      const teamSelect = document.getElementById("teamSelect");
+      for (const t of teams) teamSelect.add(new Option(t.name, t.name));
+      if (savedState.myTeam && teams.some(t => t.name === savedState.myTeam)) {
+        teamSelect.value = savedState.myTeam;
+      }
+
+      const styleSelect = document.getElementById("pitchStyleSelect");
+      for (const s of catalog.pitch_styles || []) styleSelect.add(new Option(s.label, s.id));
+
+      const posSelect = document.getElementById("positionSelect");
+      for (const p of catalog.field_positions || []) posSelect.add(new Option(p.label, p.id));
+
+      const batsSelect = document.getElementById("batsSelect");
+      for (const b of catalog.batter_sides || []) batsSelect.add(new Option(b.label, b.id));
+
+      document.getElementById("maxPitchText").textContent = catalog.max_selected_default ?? 4;
+      pitchChecks.innerHTML = (catalog.pitches || []).map(p => `
+        <label class="check"><input type="checkbox" value="${p.id}" /> ${p.name}</label>
+      `).join("");
+
+      const existing = savedState.playerProfile;
+      if (existing) {
+        document.getElementById("playerName").value = existing.name || "";
+        roleSelect.value = existing.role || "pitcher";
+        if (existing.pitchStyle) styleSelect.value = existing.pitchStyle;
+        if (existing.throwsHand) document.getElementById("throwsSelect").value = existing.throwsHand;
+        if (existing.position) posSelect.value = existing.position;
+        if (existing.batsHand) batsSelect.value = existing.batsHand;
+        const set = new Set(existing.pitches || []);
+        pitchChecks.querySelectorAll("input").forEach(el => { el.checked = set.has(el.value); });
+      }
+
+      syncRoleUI();
+      renderPreview();
+
+      document.querySelectorAll("input, select").forEach(el => {
+        el.addEventListener("input", renderPreview);
+        el.addEventListener("change", renderPreview);
+      });
+    });
+
+    document.getElementById("saveBtn").onclick = () => {
+      const profile = currentProfile();
+      savedState = saveLocalSave({
+        ...savedState,
+        myTeam: profile.team,
+        playerProfile: profile,
+      });
+      previewBox.textContent = `已儲存（含 updatedAt）：\n${JSON.stringify(savedState, null, 2)}`;
+    };
+  </script>
+</body>
+</html>
