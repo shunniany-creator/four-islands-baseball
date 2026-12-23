@@ -12,6 +12,7 @@
     .pill { background: rgba(255,255,255,0.16); padding: 4px 10px; border-radius: 999px; font-size: 13px; }
     .card { background: #fff; border-radius: 14px; padding: 14px; margin-top: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .tag { display: inline-block; background: #ffb703; color: #16202a; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+    select { margin-top: 8px; width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; }
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #d8e0e8; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
     .nav a { padding: 10px 4px; text-decoration: none; color: #334155; font-size: 13px; font-weight: 600; }
     .nav a.active { color: #1b4332; }
@@ -20,30 +21,20 @@
 <body>
   <div class="wrap">
     <div class="hero">
-      <div style="font-size:13px;opacity:.85;">四島棒球｜一軍・投手</div>
-      <h2 style="margin:4px 0;">Diaz <span style="font-size:15px;font-weight:400;">· 蒼藍騎士團</span></h2>
-      <div class="pills">
-        <span class="pill">體力 67 良好</span>
-        <span class="pill">行動點 0 / 3</span>
-        <span class="pill">下一場：燈籠球場（客場）</span>
-      </div>
+      <div id="playerRole" style="font-size:13px;opacity:.85;">四島棒球｜載入中</div>
+      <h2 id="playerTitle" style="margin:4px 0;">尚未選擇球隊</h2>
+      <div class="pills" id="statusPills"></div>
+      <select id="teamPicker" aria-label="選擇我的球隊"></select>
     </div>
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <strong>今日四島報</strong>
-        <span style="font-size:12px;color:#64748b;">賽前版</span>
+        <span id="editionTag" style="font-size:12px;color:#64748b;">動態生成</span>
       </div>
-      <div style="margin-top:8px;"><span class="tag">頭條・連敗</span></div>
-      <h3 style="margin:8px 0 4px;">紐約條紋帝國已吞連敗，今力求止敗</h3>
-      <div id="todayMatch" style="font-size:14px;color:#475569;">載入賽程中...</div>
-    </div>
-
-    <div class="card">
-      <strong>下一步</strong>
-      <p style="margin:6px 0 0;font-size:14px;color:#475569;">
-        到「比賽」看下一場策略與紀錄，或到「聯盟」看戰績與 24 隊技能。
-      </p>
+      <div style="margin-top:8px;"><span class="tag" id="headlineBadge">頭條</span></div>
+      <h3 id="headlineTitle" style="margin:8px 0 4px;">讀取設定檔中...</h3>
+      <div id="todayMatch" style="font-size:14px;color:#475569;"></div>
     </div>
   </div>
 
@@ -55,14 +46,65 @@
   </nav>
 
   <script type="module">
-    import { buildSampleSchedule } from "../src/schedule_view.js";
+    import { buildSampleSchedule, getMyMatches } from "../src/schedule_view.js";
+    import { buildDailyHeadline } from "../src/daily_brief.js";
+
+    const KEY = "fib_my_team";
+    const picker = document.getElementById("teamPicker");
+    let teams = [];
+    let schedule = [];
+
+    function renderTeam(teamName) {
+      const team = teams.find(t => t.name === teamName) || teams[0];
+      if (!team) return;
+      localStorage.setItem(KEY, team.name);
+
+      const player = team.featured_player || {};
+      document.getElementById("playerRole").textContent =
+        `四島棒球｜${player.division || "陣容"}・${player.position || "球員"}`;
+      document.getElementById("playerTitle").textContent =
+        `${player.name || "代表球員"} · ${team.name}`;
+
+      const stamina = player.stamina ?? "--";
+      const ap = player.action_points ?? "--";
+      const apMax = player.action_points_max ?? "--";
+      const mine = getMyMatches(schedule, team.name);
+      const nextMatch = mine[0];
+
+      document.getElementById("statusPills").innerHTML = `
+        <span class="pill">體力 ${stamina}</span>
+        <span class="pill">行動點 ${ap} / ${apMax}</span>
+        <span class="pill">${nextMatch ? `下一場：${nextMatch.away} @ ${nextMatch.home}` : "尚無排程"}</span>
+      `;
+
+      const streak = team.streak || {};
+      const hl = buildDailyHeadline({
+        streakTeam: streak.team || team.name,
+        streakCount: streak.count || 0,
+        isLoseStreak: streak.type !== "win",
+        fallbackTitle: `${team.name} 賽前動態待更新`,
+      });
+      document.getElementById("headlineBadge").textContent = hl.badge;
+      document.getElementById("headlineTitle").textContent = hl.title;
+      document.getElementById("todayMatch").textContent = nextMatch
+        ? `${nextMatch.round}｜${nextMatch.away} @ ${nextMatch.home}（${nextMatch.status}）`
+        : "目前沒有對應賽程";
+    }
+
     fetch("../config/opening_spec.json")
       .then(r => r.json())
       .then(spec => {
-        const first = buildSampleSchedule(spec?.teams?.pro_16 || [])[0];
-        document.getElementById("todayMatch").textContent =
-          `${first.round}｜${first.away} @ ${first.home}（${first.status}）`;
+        teams = spec?.teams?.pro_16 || [];
+        schedule = spec?.schedule || buildSampleSchedule(teams);
+        picker.innerHTML = "";
+        for (const t of teams) picker.add(new Option(t.name, t.name));
+        const saved = localStorage.getItem(KEY);
+        const initial = teams.some(t => t.name === saved) ? saved : teams[0]?.name;
+        if (initial) picker.value = initial;
+        renderTeam(initial);
       });
+
+    picker.onchange = () => renderTeam(picker.value);
   </script>
 </body>
 </html>
