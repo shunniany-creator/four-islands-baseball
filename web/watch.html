@@ -6,64 +6,113 @@
   <title>四島棒球｜單場轉播</title>
   <style>
     :root {
-      --bg: #0f1419;
-      --panel: #19222c;
-      --line: #2d3b4a;
-      --text: #eef3f8;
-      --muted: #9fb0c2;
-      --accent: #4caf50;
+      --bg: #0b1016;
+      --panel: #131c26;
+      --panel-2: #0d141c;
+      --line: #273647;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-ink: #052e16;
+      --warn: #fbbf24;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(34, 197, 94, 0.14), transparent 55%),
+        var(--bg);
       color: var(--text);
       margin: 0;
       padding: 18px;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 16px;
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
     }
-    .bar {
+    .topbar-left, .topbar-right {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
       align-items: center;
-      margin: 10px 0;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(25, 34, 44, 0.96), var(--panel));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    .match-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .match-header h2 { margin: 0; font-size: 22px; letter-spacing: 0.02em; }
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 0 14px;
+    }
+    .bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .group-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 4px;
     }
     button, a.btn {
-      background: #10171e;
+      background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--line);
-      border-radius: 7px;
+      border-radius: 8px;
       padding: 7px 12px;
       text-decoration: none;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
     }
+    button:hover, a.btn:hover { border-color: #4b6581; background: #162230; }
+    button:active { transform: translateY(1px); }
     button.active {
       background: var(--accent);
-      color: #08130a;
+      color: var(--accent-ink);
       font-weight: 700;
       border-color: var(--accent);
     }
     .meta { color: var(--muted); font-size: 13px; }
     .stage {
       display: grid;
-      grid-template-columns: 1.52fr 1fr;
+      grid-template-columns: 1.55fr 1fr;
       gap: 14px;
-      margin-top: 12px;
+    }
+    .field-wrap {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #356844;
+      background: #143d22;
     }
     canvas {
       width: 100%;
+      aspect-ratio: 640 / 420;
       height: auto;
-      background: #1b5e20;
-      border-radius: 10px;
-      border: 2px solid #3c8c40;
       display: block;
     }
     .legend {
@@ -72,111 +121,153 @@
       flex-wrap: wrap;
       font-size: 12px;
       color: #cbd5e1;
-      margin-top: 6px;
+      margin-top: 8px;
+    }
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
     }
     .hud {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 8px;
+      grid-template-columns: 1.1fr 1.1fr 0.9fr;
+      gap: 10px;
+      margin-top: 10px;
       font-size: 13px;
     }
     .box {
-      background: #10171e;
+      background: var(--panel-2);
       border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .score-num {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
     }
     .zone {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 3px;
-      width: 84px;
-      height: 84px;
+      width: 78px;
+      height: 78px;
       margin-top: 6px;
     }
     .zone div {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 11px;
+      color: #cbd5e1;
     }
+    .side-panel { display: flex; flex-direction: column; height: 100%; }
     .log {
-      max-height: 290px;
+      flex: 1;
+      min-height: 310px;
+      max-height: 430px;
       overflow: auto;
       font-size: 13px;
       line-height: 1.6;
       margin-top: 8px;
     }
     .log div {
-      padding: 5px 6px;
+      padding: 6px 8px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .log div:first-child {
+      background: rgba(34, 197, 94, 0.08);
+      border-radius: 6px;
     }
     .skills {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
-      margin-top: 12px;
+      margin-top: 14px;
       font-size: 14px;
     }
-    .buff { color: #81c784; }
-    .debuff { color: #ff8a80; }
-    .warn { color: #ffd54f; font-size: 13px; margin-top: 6px; }
-    @media (max-width: 840px) {
-      .stage, .skills { grid-template-columns: 1fr; }
-      .hud { grid-template-columns: 1fr; }
+    .buff { color: #86efac; }
+    .debuff { color: #fca5a5; }
+    .warn { color: var(--warn); font-size: 13px; margin-top: 10px; }
+    @media (max-width: 880px) {
+      .stage, .skills, .hud { grid-template-columns: 1fr; }
+      .controls { align-items: flex-start; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="bar">
-      <a class="btn" href="./lobby.html">← 回主頁賽程</a>
-      <span id="matchBadge" class="meta"></span>
-      <span id="profileBadge" class="meta"></span>
+    <div class="topbar">
+      <div class="topbar-left">
+        <a class="btn" href="./lobby.html">← 回主頁賽程</a>
+        <span id="matchBadge" class="meta"></span>
+      </div>
+      <div class="topbar-right">
+        <span id="profileBadge" class="meta"></span>
+      </div>
     </div>
 
     <div class="card">
-      <h2 id="title" style="margin:0 0 8px;">載入比賽中...</h2>
-
-      <div class="bar" id="modes">
-        <button data-m="highlights" type="button">看精華</button>
-        <button data-m="player_only" type="button">只看我</button>
-        <button data-m="full" class="active" type="button">完整轉播</button>
-        <button data-m="result" type="button">直接看結果</button>
+      <div class="match-header">
+        <h2 id="title">載入比賽中...</h2>
+        <span id="livePill" class="meta">LIVE SIM</span>
       </div>
 
-      <div class="bar" id="speeds">
-        <button data-s="0.5" type="button">0.5x</button>
-        <button data-s="1" class="active" type="button">1x</button>
-        <button data-s="2" type="button">2x</button>
-        <button id="playPitchBtn" type="button">下一打席</button>
-        <button id="autoPlayBtn" type="button">自動播</button>
-        <button id="finishGameBtn" type="button">跳至完賽</button>
+      <div class="controls">
+        <div class="bar" id="modes">
+          <span class="group-label">視角</span>
+          <button data-m="highlights" type="button">看精華</button>
+          <button data-m="player_only" type="button">只看我</button>
+          <button data-m="full" class="active" type="button">完整轉播</button>
+          <button data-m="result" type="button">直接看結果</button>
+        </div>
+
+        <div class="bar" id="speeds">
+          <span class="group-label">播放</span>
+          <button data-s="0.5" type="button">0.5x</button>
+          <button data-s="1" class="active" type="button">1x</button>
+          <button data-s="2" type="button">2x</button>
+          <button id="playPitchBtn" type="button">下一打席</button>
+          <button id="autoPlayBtn" type="button">自動播</button>
+          <button id="finishGameBtn" type="button">跳至完賽</button>
+        </div>
       </div>
 
       <div class="stage">
         <div>
-          <canvas id="field" width="640" height="420"></canvas>
+          <div class="field-wrap">
+            <canvas id="field" width="640" height="420"></canvas>
+          </div>
           <div class="legend">
-            <span>● 黃：棒球（含彈跳／弧高）</span>
-            <span>● 藍：跑者（依序踩壘）</span>
-            <span>● 橘：守備員</span>
+            <span><i class="dot" style="background:#facc15"></i>棒球（含彈跳／弧高）</span>
+            <span><i class="dot" style="background:#22d3ee"></i>跑者</span>
+            <span><i class="dot" style="background:#fb923c"></i>守備員</span>
             <span>-- 虛線：守備傳球路徑</span>
           </div>
           <div class="hud">
-            <div class="box" id="scoreBox">比數：0 - 0｜1局上</div>
-            <div class="box" id="metricBox">球種：--｜球速：--</div>
             <div class="box">
-              九宮格熱區
+              <div class="meta">比數與局數</div>
+              <div class="score-num" id="scoreBox">0 - 0｜1局上</div>
+            </div>
+            <div class="box">
+              <div class="meta">投打數據</div>
+              <div class="score-num" id="metricBox" style="font-size:15px;">球種：--｜球速：--</div>
+            </div>
+            <div class="box">
+              <div class="meta">九宮格熱區</div>
               <div class="zone" id="zoneGrid"></div>
             </div>
           </div>
         </div>
 
-        <div class="box">
+        <div class="box side-panel">
           <strong>轉播事件流</strong>
           <div id="modeNote" class="meta" style="margin-top:4px;">完整轉播：逐打席呈現投球、彈道與守備傳球。</div>
           <div class="log" id="eventLog"></div>
@@ -220,6 +311,7 @@
     const scoreBox = document.getElementById("scoreBox");
     const metricBox = document.getElementById("metricBox");
     const statusWarn = document.getElementById("statusWarn");
+    const autoBtn = document.getElementById("autoPlayBtn");
 
     for (let i = 1; i <= 9; i++) {
       const cell = document.createElement("div");
@@ -248,8 +340,18 @@
       if (autoTimer) {
         clearInterval(autoTimer);
         autoTimer = null;
-        document.getElementById("autoPlayBtn").textContent = "自動播";
+        autoBtn.textContent = "自動播";
       }
+    }
+
+    function startAuto() {
+      stopAuto();
+      if (isFinished) return;
+      autoTimer = setInterval(() => {
+        if (isFinished) { stopAuto(); return; }
+        nextAtBat();
+      }, Math.max(450, 1800 / speed));
+      autoBtn.textContent = "停止";
     }
 
     function renderLog() {
@@ -320,7 +422,7 @@
       metricBox.textContent = `${sim.pitchName} ${sim.pitchVelo}km/h｜${sim.hitLabel}`;
       const hot = Math.floor(Math.random() * 9);
       [...zoneGrid.children].forEach((el, idx) => {
-        el.style.background = idx === hot ? "rgba(255, 112, 67, 0.62)" : "rgba(255, 255, 255, 0.08)";
+        el.style.background = idx === hot ? "rgba(251, 146, 60, 0.55)" : "rgba(255, 255, 255, 0.06)";
       });
       renderLog();
     }
@@ -338,10 +440,26 @@
 
     function drawFieldBase() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#2e7d32";
+
+      // 外野草皮漸層
+      const grass = ctx.createRadialGradient(320, 350, 40, 320, 220, 430);
+      grass.addColorStop(0, "#2f8f46");
+      grass.addColorStop(1, "#184e27");
+      ctx.fillStyle = grass;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = "#c68b59";
+      // 界外線
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(BASES_XY.home[0], BASES_XY.home[1]);
+      ctx.lineTo(40, 50);
+      ctx.moveTo(BASES_XY.home[0], BASES_XY.home[1]);
+      ctx.lineTo(600, 50);
+      ctx.stroke();
+
+      // 內野紅土
+      ctx.fillStyle = "#c48856";
       ctx.beginPath();
       ctx.moveTo(...BASES_XY["2B"]);
       ctx.lineTo(...BASES_XY["1B"]);
@@ -350,20 +468,22 @@
       ctx.closePath();
       ctx.fill();
 
+      // 壘包
       ctx.fillStyle = "#ffffff";
       for (const k of ["home", "1B", "2B", "3B"]) {
         const [x, y] = BASES_XY[k];
         ctx.fillRect(x - 6, y - 6, 12, 12);
       }
 
+      // 守備員
       for (const [k, [x, y]] of Object.entries(FIELDER_POS)) {
-        ctx.fillStyle = "#ff9800";
+        ctx.fillStyle = "#fb923c";
         ctx.beginPath();
         ctx.arc(x, y, 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = "10px sans-serif";
-        ctx.fillText(k, x - 7, y - 10);
+        ctx.font = "11px sans-serif";
+        ctx.fillText(k, x - 8, y - 11);
       }
     }
 
@@ -381,7 +501,7 @@
 
         const runnerProgress = Math.min(1, Math.max(0, (elapsed - pitch * 0.6) / Math.max(0.2, hit + th)));
         const [rx, ry] = samplePolyline(play.runnerPath, runnerProgress);
-        ctx.fillStyle = "#00e5ff";
+        ctx.fillStyle = "#22d3ee";
         ctx.beginPath();
         ctx.arc(rx, ry, 8, 0, Math.PI * 2);
         ctx.fill();
@@ -416,7 +536,7 @@
           bx = lerp(cx, tx, p);
           by = lerp(cy, ty, p);
 
-          ctx.strokeStyle = "rgba(255,255,255,0.5)";
+          ctx.strokeStyle = "rgba(255,255,255,0.6)";
           ctx.setLineDash([4, 4]);
           ctx.beginPath();
           ctx.moveTo(cx, cy);
@@ -427,21 +547,23 @@
           [bx, by] = play.catchPos;
         }
 
-        ctx.fillStyle = "#ffeb3b";
+        ctx.fillStyle = "#facc15";
         ctx.beginPath();
         ctx.arc(bx, by - lift, 6, 0, Math.PI * 2);
         ctx.fill();
 
         if (elapsed >= total) {
+          ctx.fillStyle = "rgba(11, 16, 22, 0.72)";
+          ctx.fillRect(16, 14, 240, 36);
           ctx.fillStyle = "#ffffff";
-          ctx.font = "bold 20px sans-serif";
-          ctx.fillText(play.callText, 24, 34);
+          ctx.font = "bold 18px sans-serif";
+          ctx.fillText(play.callText, 26, 38);
         }
       }
 
       const inn = Math.min(9, Math.floor((Math.max(1, atBat) - 1) / 3) + 1);
       const half = atBat % 2 === 1 ? "上" : "下";
-      scoreBox.textContent = `比數：${awayScore} - ${homeScore}｜${isFinished ? "完賽" : `${inn}局${half}`}`;
+      scoreBox.textContent = `${awayScore} - ${homeScore}｜${isFinished ? "完賽" : `${inn}局${half}`}`;
       requestAnimationFrame(draw);
     }
 
@@ -457,27 +579,13 @@
       btn.onclick = () => {
         speed = Number(btn.dataset.s);
         document.querySelectorAll("#speeds button[data-s]").forEach(b => b.classList.toggle("active", b === btn));
-        if (autoTimer) {
-          stopAuto();
-          document.getElementById("autoPlayBtn").click();
-        }
+        if (autoTimer) startAuto();
       };
     });
 
     document.getElementById("playPitchBtn").onclick = nextAtBat;
     document.getElementById("finishGameBtn").onclick = finishGameNow;
-    document.getElementById("autoPlayBtn").onclick = (btn) => {
-      if (autoTimer) {
-        stopAuto();
-      } else if (!isFinished) {
-        btn.target?.remove?.();
-        autoTimer = setInterval(() => {
-          if (isFinished) { stopAuto(); return; }
-          nextAtBat();
-        }, Math.max(450, 1800 / speed));
-        document.getElementById("autoPlayBtn").textContent = "停止";
-      }
-    };
+    autoBtn.onclick = () => (autoTimer ? stopAuto() : startAuto());
 
     Promise.all([
       fetch("../config/opening_spec.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
@@ -491,7 +599,7 @@
       if (playerProfile) {
         const roleLabel = playerProfile.role === "pitcher" ? "投手" : "野手";
         document.getElementById("profileBadge").textContent =
-          `｜操作：${playerProfile.name || "自訂球員"}（${roleLabel}）`;
+          `操作：${playerProfile.name || "自訂球員"}（${roleLabel}）`;
       }
 
       awayTeam = teams.find(t => t.name === awayName) || null;
