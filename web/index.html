@@ -13,6 +13,7 @@
     .card { background: #fff; border-radius: 14px; padding: 14px; margin-top: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .tag { display: inline-block; background: #ffb703; color: #16202a; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
     select { margin-top: 8px; width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; }
+    button.primary { margin-top: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: #1b4332; color: #fff; font-weight: 700; cursor: pointer; }
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #d8e0e8; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
     .nav a { padding: 10px 4px; text-decoration: none; color: #334155; font-size: 13px; font-weight: 600; }
     .nav a.active { color: #1b4332; }
@@ -20,21 +21,30 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="hero">
-      <div id="playerRole" style="font-size:13px;opacity:.85;">四島棒球｜載入中</div>
-      <h2 id="playerTitle" style="margin:4px 0;">尚未選擇球隊</h2>
-      <div class="pills" id="statusPills"></div>
-      <select id="teamPicker" aria-label="選擇我的球隊"></select>
+    <div class="card" id="onboardingGate" style="display:none;">
+      <h2 style="margin:0 0 6px;">開局選隊</h2>
+      <div style="font-size:13px;color:#475569;">尚未偵測到存檔隊伍，請先選擇你的球隊並確認。</div>
+      <select id="gateTeamSelect" aria-label="開局選擇球隊"></select>
+      <button class="primary" id="confirmTeamBtn" type="button">確認並寫入存檔</button>
     </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>今日四島報</strong>
-        <span id="editionTag" style="font-size:12px;color:#64748b;">動態生成</span>
+    <div id="mainContent" style="display:none;">
+      <div class="hero">
+        <div id="playerRole" style="font-size:13px;opacity:.85;">四島棒球｜載入中</div>
+        <h2 id="playerTitle" style="margin:4px 0;">尚未選擇球隊</h2>
+        <div class="pills" id="statusPills"></div>
+        <select id="teamPicker" aria-label="切換我的球隊"></select>
       </div>
-      <div style="margin-top:8px;"><span class="tag" id="headlineBadge">頭條</span></div>
-      <h3 id="headlineTitle" style="margin:8px 0 4px;">讀取設定檔中...</h3>
-      <div id="todayMatch" style="font-size:14px;color:#475569;"></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>今日四島報</strong>
+          <span id="editionTag" style="font-size:12px;color:#64748b;">動態生成</span>
+        </div>
+        <div style="margin-top:8px;"><span class="tag" id="headlineBadge">頭條</span></div>
+        <h3 id="headlineTitle" style="margin:8px 0 4px;">讀取設定檔中...</h3>
+        <div id="todayMatch" style="font-size:14px;color:#475569;"></div>
+      </div>
     </div>
   </div>
 
@@ -48,16 +58,38 @@
   <script type="module">
     import { buildSampleSchedule, getMyMatches } from "../src/schedule_view.js";
     import { buildDailyHeadline } from "../src/daily_brief.js";
+    import { loadSaveWithCloud, saveLocalSave } from "../src/save_sync.js";
 
-    const KEY = "fib_my_team";
+    const LEGACY_TEAM_KEY = "fib_my_team";
+    const gateEl = document.getElementById("onboardingGate");
+    const gateSelect = document.getElementById("gateTeamSelect");
+    const confirmBtn = document.getElementById("confirmTeamBtn");
+    const mainEl = document.getElementById("mainContent");
     const picker = document.getElementById("teamPicker");
+
     let teams = [];
     let schedule = [];
+    let savedState = { profileId: "default", season: 1 };
+
+    function persistTeam(teamName) {
+      localStorage.setItem(LEGACY_TEAM_KEY, teamName);
+      savedState = saveLocalSave({
+        ...savedState,
+        myTeam: teamName,
+        playerProfile: savedState.playerProfile
+          ? { ...savedState.playerProfile, team: teamName }
+          : savedState.playerProfile,
+      });
+    }
 
     function renderTeam(teamName) {
-      const team = teams.find(t => t.name === teamName) || teams[0];
+      const team = teams.find(t => t.name === teamName);
       if (!team) return;
-      localStorage.setItem(KEY, team.name);
+
+      gateEl.style.display = "none";
+      mainEl.style.display = "block";
+      picker.value = team.name;
+      persistTeam(team.name);
 
       const player = team.featured_player || {};
       document.getElementById("playerRole").textContent =
@@ -91,19 +123,33 @@
         : "目前沒有對應賽程";
     }
 
-    fetch("../config/opening_spec.json")
-      .then(r => r.json())
-      .then(spec => {
-        teams = spec?.teams?.pro_16 || [];
-        schedule = spec?.schedule || buildSampleSchedule(teams);
-        picker.innerHTML = "";
-        for (const t of teams) picker.add(new Option(t.name, t.name));
-        const saved = localStorage.getItem(KEY);
-        const initial = teams.some(t => t.name === saved) ? saved : teams[0]?.name;
-        if (initial) picker.value = initial;
-        renderTeam(initial);
-      });
+    Promise.all([
+      fetch("../config/opening_spec.json", { cache: "no-store" }).then(r => r.json()),
+      loadSaveWithCloud(),
+    ]).then(([spec, saved]) => {
+      teams = spec?.teams?.pro_16 || [];
+      schedule = spec?.schedule || buildSampleSchedule(teams);
+      if (saved) savedState = { ...savedState, ...saved };
 
+      picker.innerHTML = "";
+      gateSelect.innerHTML = "";
+      for (const t of teams) {
+        picker.add(new Option(t.name, t.name));
+        gateSelect.add(new Option(t.name, t.name));
+      }
+
+      const candidate = savedState.myTeam || localStorage.getItem(LEGACY_TEAM_KEY) || "";
+      const hasValidTeam = teams.some(t => t.name === candidate);
+
+      if (!hasValidTeam) {
+        gateEl.style.display = "block";
+        mainEl.style.display = "none";
+        return;
+      }
+      renderTeam(candidate);
+    });
+
+    confirmBtn.onclick = () => renderTeam(gateSelect.value);
     picker.onchange = () => renderTeam(picker.value);
   </script>
 </body>
