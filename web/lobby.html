@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>四島棒球｜主頁與我的賽程</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1419; color: #eef3f8; margin: 0; padding: 20px; }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    .top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+    select, a.btn { background: #19222c; color: #eef3f8; border: 1px solid #2d3b4a; border-radius: 8px; padding: 8px 12px; text-decoration: none; }
+    .match { background: #19222c; border: 1px solid #2d3b4a; border-radius: 10px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .match a { background: #4caf50; color: #08130a; font-weight: 700; padding: 8px 14px; border-radius: 8px; text-decoration: none; }
+    .meta { color: #9fb0c2; font-size: 13px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>四島棒球｜主頁</h2>
+    <div class="top">
+      <label>我的球隊：
+        <select id="myTeamSelect"></select>
+      </label>
+      <a class="btn" href="./index.html?sandbox=1">開發者測試台（可自由選隊）</a>
+    </div>
+    <div id="matchList">載入賽程中...</div>
+  </div>
+
+  <script type="module">
+    import { buildSampleSchedule, getMyMatches } from "../src/schedule_view.js";
+
+    const select = document.getElementById("myTeamSelect");
+    const listEl = document.getElementById("matchList");
+    let teams = [];
+    let schedule = [];
+
+    function render() {
+      const mine = getMyMatches(schedule, select.value);
+      if (!mine.length) {
+        listEl.textContent = "目前沒有你的賽程。";
+        return;
+      }
+      listEl.innerHTML = mine.map(m => `
+        <div class="match">
+          <div>
+            <strong>${m.away} @ ${m.home}</strong>
+            <div class="meta">${m.round}｜${m.status}</div>
+          </div>
+          <a href="./watch.html?matchId=${encodeURIComponent(m.matchId)}&away=${encodeURIComponent(m.away)}&home=${encodeURIComponent(m.home)}&intl=${m.isInternationalCup ? 1 : 0}">進入轉播</a>
+        </div>
+      `).join("");
+    }
+
+    fetch("../config/opening_spec.json")
+      .then(r => r.json())
+      .then(spec => {
+        teams = spec?.teams?.pro_16 || [];
+        for (const t of teams) select.add(new Option(t.name, t.name));
+        schedule = buildSampleSchedule(teams);
+        render();
+      });
+
+    select.onchange = render;
+  </script>
+</body>
+</html>
