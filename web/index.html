@@ -2,102 +2,210 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
-  <title>四島棒球｜動畫原型</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>四島棒球｜看賽動畫與技能面板</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 20px; }
-    .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
-    canvas { background: #1b5e20; border: 2px solid #4caf50; border-radius: 8px; display: block; }
-    button, label { padding: 6px 12px; border-radius: 6px; border: 1px solid #555; background: #222; color: #eee; }
+    :root { --bg: #0f1419; --panel: #19222c; --line: #2d3b4a; --text: #eef3f8; --accent: #4caf50; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
+    .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; max-width: 1120px; margin: 0 auto; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    select, button, label { background: #10171e; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 14px; }
     button { cursor: pointer; }
+    button.active { background: var(--accent); color: #08130a; border-color: var(--accent); font-weight: 700; }
+    canvas { width: 100%; height: auto; background: #1b5e20; border-radius: 8px; border: 2px solid #3c8c40; display: block; }
+    .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; font-size: 13px; }
+    .box { background: #10171e; border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+    .zone { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 96px; height: 96px; margin-top: 6px; }
+    .zone div { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-size: 11px; }
+    .skill-list { font-size: 13px; line-height: 1.55; }
+    .tag-buff { color: #81c784; }
+    .tag-debuff { color: #ff8a80; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="bar">
-    <button id="playBtn">播放一球動畫</button>
-    <button id="hitBtn">模擬安打跑壘</button>
-    <label><input type="checkbox" id="intlMode" /> 國際賽（停用教練技能）</label>
-    <span id="status">就緒｜蒼藍騎士團 vs 紐約條紋帝國</span>
-  </div>
-  <canvas id="field" width="640" height="420"></canvas>
+  <div class="grid">
+    <div class="card">
+      <div class="bar">
+        <select id="awaySelect"></select>
+        <span>vs</span>
+        <select id="homeSelect"></select>
+        <label><input type="checkbox" id="intlToggle" /> 國際賽（停用教練技能）</label>
+      </div>
+      <div class="bar" id="modeBar">
+        <button data-mode="highlights">看精華</button>
+        <button data-mode="player_only">只看我</button>
+        <button data-mode="full" class="active">完整轉播</button>
+        <button data-mode="result">直接看結果</button>
+      </div>
+      <div class="bar" id="speedBar">
+        <button data-speed="0.5">0.5x</button>
+        <button data-speed="1" class="active">1x</button>
+        <button data-speed="2">2x</button>
+        <button id="pitchBtn">投球／打擊動畫</button>
+        <button id="prevAtBat">上一打席</button>
+        <button id="nextAtBat">下一打席</button>
+      </div>
+      <canvas id="field" width="640" height="400"></canvas>
+      <div class="hud">
+        <div class="box" id="scoreBox">比數：0 - 0｜1局上</div>
+        <div class="box" id="metricBox">球速：148 km/h｜初速：--</div>
+        <div class="box">
+          九宮格熱區
+          <div class="zone" id="zoneGrid"></div>
+        </div>
+      </div>
+    </div>
 
-  <script>
+    <div class="card">
+      <h3>24 隊總教練技能面板</h3>
+      <div class="skill-list" id="skillPanel">載入設定檔中...</div>
+      <hr style="border-color: var(--line); margin: 12px 0;" />
+      <h3>看賽模式說明</h3>
+      <div class="skill-list" id="modeDesc">完整轉播：逐球／逐打席呈現動畫與倍速控制。</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { resolveManagerSkills } from "../src/rules_engine.js";
+
+    const MODE_TEXT = {
+      highlights: "看精華：只播放關鍵得分、長打與收尾打席。",
+      player_only: "只看我：僅過濾本人上場打席、投球、盜壘與守備事件。",
+      full: "完整轉播：逐球／逐打席呈現動畫與倍速控制。",
+      result: "直接看結果：跳過逐球動畫，直接顯示比數、摘要與本場成長。"
+    };
+
     const canvas = document.getElementById("field");
     const ctx = canvas.getContext("2d");
-    const statusEl = document.getElementById("status");
-    const intlCheckbox = document.getElementById("intlMode");
+    const awaySelect = document.getElementById("awaySelect");
+    const homeSelect = document.getElementById("homeSelect");
+    const intlToggle = document.getElementById("intlToggle");
+    const skillPanel = document.getElementById("skillPanel");
+    const modeDesc = document.getElementById("modeDesc");
+    const scoreBox = document.getElementById("scoreBox");
+    const metricBox = document.getElementById("metricBox");
+    const zoneGrid = document.getElementById("zoneGrid");
 
-    let ball = { x: 320, y: 270, active: false, vx: 0, vy: 0 };
-    let runner = { t: 0, active: false };
+    let teams = [];
+    let speed = 1;
+    let mode = "full";
+    let atBat = 1;
+    let anim = { active: false, t: 0, hit: false };
+
+    for (let i = 1; i <= 9; i++) {
+      const cell = document.createElement("div");
+      cell.textContent = i;
+      zoneGrid.appendChild(cell);
+    }
+
+    function renderSkills() {
+      const away = teams.find(t => t.name === awaySelect.value);
+      const home = teams.find(t => t.name === homeSelect.value);
+      const opts = { isInternationalCup: intlToggle.checked };
+      const aSkill = resolveManagerSkills(away, opts);
+      const hSkill = resolveManagerSkills(home, opts);
+      skillPanel.innerHTML = `
+        <p><strong>客場：${away?.name || "-"}</strong><br/>
+        <span class="tag-buff">增益：${aSkill.buff}</span><br/>
+        <span class="tag-debuff">減益：${aSkill.debuff}</span></p>
+        <p><strong>主場：${home?.name || "-"}</strong><br/>
+        <span class="tag-buff">增益：${hSkill.buff}</span><br/>
+        <span class="tag-debuff">減益：${hSkill.debuff}</span></p>
+      `;
+    }
 
     function drawField() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      // 內野紅土菱形
       ctx.fillStyle = "#c68b59";
       ctx.beginPath();
-      ctx.moveTo(320, 140);
-      ctx.lineTo(460, 260);
-      ctx.lineTo(320, 380);
-      ctx.lineTo(180, 260);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(320, 115); ctx.lineTo(475, 245); ctx.lineTo(320, 375); ctx.lineTo(165, 245);
+      ctx.closePath(); ctx.fill();
 
-      // 壘包
-      const bases = [[320, 380], [460, 260], [320, 140], [180, 260]];
+      const bases = [[320, 375], [475, 245], [320, 115], [165, 245]];
       ctx.fillStyle = "#fff";
       for (const [x, y] of bases) ctx.fillRect(x - 7, y - 7, 14, 14);
 
-      // 投手丘
-      ctx.fillStyle = "#a67346";
-      ctx.beginPath();
-      ctx.arc(320, 265, 16, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 跑者（本壘 -> 一壘簡化動畫）
-      if (runner.active) {
-        const rx = 320 + (460 - 320) * runner.t;
-        const ry = 380 + (260 - 380) * runner.t;
+      if (anim.active) {
+        const p = Math.min(1, anim.t);
+        const bx = anim.hit ? 320 + 185 * p : 320;
+        const by = anim.hit ? 365 - 245 * p : 255 + 110 * p;
         ctx.fillStyle = "#ffeb3b";
-        ctx.beginPath();
-        ctx.arc(rx, ry, 9, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 球
-      if (ball.active) {
-        ctx.fillStyle = "#fff";
-        ctx.beginPath();
-        ctx.arc(ball.x, ball.y, 5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+        if (anim.hit) {
+          const rx = 320 + (475 - 320) * p;
+          const ry = 375 + (245 - 375) * p;
+          ctx.fillStyle = "#00e5ff";
+          ctx.beginPath(); ctx.arc(rx, ry, 9, 0, Math.PI * 2); ctx.fill();
+        }
       }
     }
 
-    function tick() {
-      if (ball.active) {
-        ball.x += ball.vx;
-        ball.y += ball.vy;
-        if (ball.y < 60 || ball.x < 40 || ball.x > 600) ball.active = false;
-      }
-      if (runner.active) {
-        runner.t += 0.025;
-        if (runner.t >= 1) runner.active = false;
+    function loop() {
+      if (anim.active) {
+        anim.t += 0.025 * speed;
+        if (anim.t >= 1) anim.active = false;
       }
       drawField();
-      requestAnimationFrame(tick);
+      requestAnimationFrame(loop);
     }
 
-    document.getElementById("playBtn").onclick = () => {
-      ball = { x: 320, y: 265, active: true, vx: (Math.random() - 0.5) * 3, vy: 4.5 };
-      const skillNote = intlCheckbox.checked ? "教練技能已停用" : "套用教練技能";
-      statusEl.textContent = `投球中（${skillNote}）`;
+    document.querySelectorAll("#modeBar button").forEach(btn => {
+      btn.onclick = () => {
+        mode = btn.dataset.mode;
+        document.querySelectorAll("#modeBar button").forEach(b => b.classList.toggle("active", b === btn));
+        modeDesc.textContent = MODE_TEXT[mode];
+        if (mode === "result") {
+          anim.active = false;
+          scoreBox.textContent = `完賽摘要｜打席 #${atBat}｜本場成長 +0.4`;
+        }
+      };
+    });
+
+    document.querySelectorAll("#speedBar button[data-speed]").forEach(btn => {
+      btn.onclick = () => {
+        speed = Number(btn.dataset.speed);
+        document.querySelectorAll("#speedBar button[data-speed]").forEach(b => b.classList.toggle("active", b === btn));
+      };
+    });
+
+    document.getElementById("pitchBtn").onclick = () => {
+      if (mode === "result") return;
+      const hit = Math.random() > 0.55;
+      const velo = (142 + Math.random() * 14).toFixed(1);
+      const exitVelo = hit ? (135 + Math.random() * 28).toFixed(1) : "--";
+      anim = { active: true, t: 0, hit };
+      metricBox.textContent = `球速：${velo} km/h｜初速：${exitVelo}`;
+      const hot = Math.floor(Math.random() * 9);
+      [...zoneGrid.children].forEach((el, idx) => {
+        el.style.background = idx === hot ? "rgba(255, 112, 67, 0.55)" : "rgba(255,255,255,0.08)";
+      });
     };
 
-    document.getElementById("hitBtn").onclick = () => {
-      ball = { x: 320, y: 375, active: true, vx: 5.5, vy: -5.2 };
-      runner = { t: 0, active: true };
-      statusEl.textContent = "安打！跑者往一壘推進";
-    };
+    document.getElementById("prevAtBat").onclick = () => { atBat = Math.max(1, atBat - 1); scoreBox.textContent = `比數：2 - 1｜打席 #${atBat}`; };
+    document.getElementById("nextAtBat").onclick = () => { atBat += 1; scoreBox.textContent = `比數：2 - 1｜打席 #${atBat}`; };
+    awaySelect.onchange = homeSelect.onchange = intlToggle.onchange = renderSkills;
 
-    tick();
+    fetch("../config/opening_spec.json")
+      .then(r => r.json())
+      .then(spec => {
+        teams = spec?.teams?.pro_16 || [];
+        for (const t of teams) {
+          awaySelect.add(new Option(t.name, t.name));
+          homeSelect.add(new Option(t.name, t.name));
+        }
+        if (teams.length >= 2) {
+          awaySelect.value = teams[0].name;
+          homeSelect.value = teams[4]?.name || teams[1].name;
+        }
+        renderSkills();
+      })
+      .catch(() => {
+        skillPanel.textContent = "無法讀取 ../config/opening_spec.json（請透過 GitHub Pages 或本機伺服器開啟）。";
+      });
+
+    loop();
   </script>
 </body>
 </html>
