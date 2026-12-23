@@ -1,0 +1,32 @@
+{
+  "version": "latest-override",
+  "international_cup_disables_all": true,
+  "overrides": {
+    "紐約條紋帝國": {
+      "buff_name": "邪惡帝國",
+      "buff_effect": "客場或季後賽力量 +2（已移除經驗值加成）",
+      "debuff_name": "天價合約壓力",
+      "debuff_effect": "領先被逆轉抗壓 -1",
+      "remove_exp_bonus": true
+    },
+    "江南雙星": {
+      "buff_name": "跑轟戰術",
+      "buff_effect": "盜壘成功率 +2%",
+      "debuff_name": "滿壘失衡",
+      "debuff_effect": "滿壘力量 -1、守備 -1",
+      "override_note": "以最新修正為準"
+    },
+    "橘焰獅王": {
+      "buff_name": "餅總拆彈",
+      "buff_effect": "得點圈控球 +3",
+      "debuff_name": "傷兵魔咒",
+      "debuff_effect": "傷兵／疲勞觸發率 +1%"
+    },
+    "北海鬥士隊": {
+      "buff_name": "北國新秀養成",
+      "buff_effect": "一軍 24 歲以下／二軍經驗 +1.5%（遞減，無二刀流）",
+      "debuff_name": "不留情面",
+      "debuff_effect": "30 歲以上體力消耗 +1%"
+    }
+  }
+}
