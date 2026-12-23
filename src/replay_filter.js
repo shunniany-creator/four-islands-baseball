@@ -1,4 +1,4 @@
-export function filterReplayEvents(events, { mode = "full", playerId = null }) {
+export function filterReplayEvents(events, { mode = "full", playerId = null } = {}) {
   if (!Array.isArray(events)) return [];
   if (mode === "result") return [];
   if (mode === "player_only") {
