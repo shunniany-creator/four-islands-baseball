@@ -1,0 +1,57 @@
+{
+  "meta": {
+    "game": "四島棒球",
+    "version": "0.1.0-draft",
+    "opening_counts": {
+      "pro": 16,
+      "college": 6,
+      "industrial": 8
+    }
+  },
+  "rules": {
+    "starting_age": 18,
+    "starting_ovr": 45,
+    "decay_start_age": 32,
+    "per_stat_season_cap_guard": 10,
+    "fatigue_order": ["pro", "industrial", "college"],
+    "fatigue_base_per_game": {
+      "pro": 1.3,
+      "industrial": 1.0,
+      "college": 0.7
+    },
+    "offseason_fatigue_recovery_ratio": 0.4,
+    "industrial_weekly_random_stat_bonus": 1,
+    "international_cup_disables_manager_skills": true
+  },
+  "teams": {
+    "pro_16": [
+      { "island": "fanshu", "name": "蒼藍騎士團", "buff": "【勝利方程式】領先牛棚球速+2km/控球+2", "debuff": "【相信野球】強制先發低潮2場打擊-0.5" },
+      { "island": "fanshu", "name": "黃金山聖鬥士", "buff": "【強投豪打】主場球威/力量+2", "debuff": "【百萬象迷的壓力】主場選球/耐力-0.5；季後賽落後抗壓-1" },
+      { "island": "fanshu", "name": "橘焰獅王", "buff": "【餅總拆彈】得點圈控球+3", "debuff": "【傷兵魔咒】傷兵/疲勞觸發率+1%" },
+      { "island": "fanshu", "name": "赤酒猿衛", "buff": "【暴力猿打線】前5局力量+2", "debuff": "【鐵牛棚/守備煮粥】失誤率+1%、牛棚疲勞+5%" },
+      { "island": "burger", "name": "紐約條紋帝國", "buff": "【邪惡帝國】客場/季後賽力量+2（已移除經驗值加成）", "debuff": "【天價合約壓力】領先被逆轉抗壓-1" },
+      { "island": "burger", "name": "洛杉磯藍衫豪門", "buff": "【宇宙艦隊】第1~3局核心2項+1", "debuff": "【十月魔咒】首戰控球-1" },
+      { "island": "burger", "name": "波士頓赤襪軍團", "buff": "【綠色怪物】主場力量/打擊+1", "debuff": "【世仇心魔】非對戰洋基50%機率球威-1" },
+      { "island": "burger", "name": "休士頓星航者", "buff": "【精準情蒐】對手前3局球威/變化-1", "debuff": "【全聯盟公敵】客場選球-1" },
+      { "island": "porkcutlet", "name": "北海鬥士隊", "buff": "【北國新秀養成】一軍24歲以下/二軍經驗+1.5%（遞減，無二刀流）", "debuff": "【不留情面】30歲以上體力消耗+1%" },
+      { "island": "porkcutlet", "name": "關東巨神兵", "buff": "【常勝軍團】領先後半段守備/控球+2", "debuff": "【紳士條款】7~9局力量-1" },
+      { "island": "porkcutlet", "name": "關西猛虎軍", "buff": "【狂熱應援】主場速度/抗壓+2", "debuff": "【媒體焦點】2連敗以上抗壓-0.5" },
+      { "island": "porkcutlet", "name": "九州金鷹隊", "buff": "【軍備競賽】二軍成長+2%（第3季起遞減）", "debuff": "【板凳擠壓】前二改-0.5%" },
+      { "island": "kimchi", "name": "江南雙星", "buff": "【跑轟戰術】盜壘成功率+2%", "debuff": "【滿壘失衡】滿壘長打-1、守備-1" },
+      { "island": "kimchi", "name": "光州虎嘯團", "buff": "【傳統強權】季後賽50%抗壓/力量+1", "debuff": "【慢熱體質】每週首戰60%打擊-0.5" },
+      { "island": "kimchi", "name": "首爾熊衛", "buff": "【奇蹟熊】落後2分進第8局選球/打擊+2", "debuff": "【鐵臂過操】牛棚連投疲勞+5%" },
+      { "island": "kimchi", "name": "大邱藍獅", "buff": "【藍色王朝】6局後控球/變化+2", "debuff": "【開局慢熱】1~2局控球-1" }
+    ],
+    "college_6": [
+      "八卦山大學｜紅土", "中台體大鷹｜體院",
+      "鹿角山學院｜伐木", "阿帕拉契黑熊｜黑熊",
+      "瀨戶內大學｜海盜", "安岩大學｜虎嘯"
+    ],
+    "industrial_8": [
+      "高壓電網隊", "大灣金控社",
+      "長島水禽隊", "密蘇里王冠軍",
+      "新藥白袍聯隊", "鐵道銀翼社",
+      "漢都市民聯隊", "南浦港灣隊"
+    ]
+  }
+}
