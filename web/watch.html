@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>四島棒球｜單場轉播</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1419; color: #eef3f8; margin: 0; padding: 20px; }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .card { background: #19222c; border: 1px solid #2d3b4a; border-radius: 10px; padding: 16px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    button, a.btn { background: #10171e; color: #eef3f8; border: 1px solid #2d3b4a; border-radius: 6px; padding: 7px 12px; text-decoration: none; cursor: pointer; }
+    button.active { background: #4caf50; color: #08130a; font-weight: 700; border-color: #4caf50; }
+    .skills { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; font-size: 14px; }
+    .box { background: #10171e; border: 1px solid #2d3b4a; border-radius: 8px; padding: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar">
+      <a class="btn" href="./lobby.html">← 回主頁賽程</a>
+      <span id="matchBadge"></span>
+    </div>
+    <div class="card">
+      <h2 id="title">載入比賽中...</h2>
+      <div class="bar" id="modes">
+        <button data-m="highlights">看精華</button>
+        <button data-m="player_only">只看我</button>
+        <button data-m="full" class="active">完整轉播</button>
+        <button data-m="result">直接看結果</button>
+      </div>
+      <div id="modeNote">完整轉播：逐球／逐打席呈現。</div>
+      <div class="skills" id="skillsBox"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { resolveManagerSkills } from "../src/rules_engine.js";
+
+    const q = new URLSearchParams(location.search);
+    const matchId = q.get("matchId") || "M01";
+    const awayName = q.get("away") || "蒼藍騎士團";
+    const homeName = q.get("home") || "紐約條紋帝國";
+    const isIntl = q.get("intl") === "1";
+
+    document.getElementById("matchBadge").textContent = `場次：${matchId}${isIntl ? "｜國際賽（技能停用）" : ""}`;
+    document.getElementById("title").textContent = `${awayName}（客） vs ${homeName}（主）`;
+
+    const notes = {
+      highlights: "看精華：只播關鍵得分、長打與收尾打席。",
+      player_only: "只看我：僅過濾本人上場打席、投球、盜壘與守備。",
+      full: "完整轉播：逐球／逐打席呈現與倍速控制。",
+      result: "直接看結果：跳過動畫，直接看比數與本場成長。"
+    };
+    document.querySelectorAll("#modes button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("active", b === btn));
+        document.getElementById("modeNote").textContent = notes[btn.dataset.m];
+      };
+    });
+
+    fetch("../config/opening_spec.json")
+      .then(r => r.json())
+      .then(spec => {
+        const teams = spec?.teams?.pro_16 || [];
+        const away = teams.find(t => t.name === awayName);
+        const home = teams.find(t => t.name === homeName);
+        const aS = resolveManagerSkills(away, { isInternationalCup: isIntl });
+        const hS = resolveManagerSkills(home, { isInternationalCup: isIntl });
+        document.getElementById("skillsBox").innerHTML = `
+          <div class="box"><strong>客場：${awayName}</strong><br/>增益：${aS.buff}<br/>減益：${aS.debuff}</div>
+          <div class="box"><strong>主場：${homeName}</strong><br/>增益：${hS.buff}<br/>減益：${hS.debuff}</div>
+        `;
+      });
+  </script>
+</body>
+</html>
