@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <title>四島棒球｜動畫原型</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 20px; }
+    .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    canvas { background: #1b5e20; border: 2px solid #4caf50; border-radius: 8px; display: block; }
+    button, label { padding: 6px 12px; border-radius: 6px; border: 1px solid #555; background: #222; color: #eee; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button id="playBtn">播放一球動畫</button>
+    <button id="hitBtn">模擬安打跑壘</button>
+    <label><input type="checkbox" id="intlMode" /> 國際賽（停用教練技能）</label>
+    <span id="status">就緒｜蒼藍騎士團 vs 紐約條紋帝國</span>
+  </div>
+  <canvas id="field" width="640" height="420"></canvas>
+
+  <script>
+    const canvas = document.getElementById("field");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const intlCheckbox = document.getElementById("intlMode");
+
+    let ball = { x: 320, y: 270, active: false, vx: 0, vy: 0 };
+    let runner = { t: 0, active: false };
+
+    function drawField() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // 內野紅土菱形
+      ctx.fillStyle = "#c68b59";
+      ctx.beginPath();
+      ctx.moveTo(320, 140);
+      ctx.lineTo(460, 260);
+      ctx.lineTo(320, 380);
+      ctx.lineTo(180, 260);
+      ctx.closePath();
+      ctx.fill();
+
+      // 壘包
+      const bases = [[320, 380], [460, 260], [320, 140], [180, 260]];
+      ctx.fillStyle = "#fff";
+      for (const [x, y] of bases) ctx.fillRect(x - 7, y - 7, 14, 14);
+
+      // 投手丘
+      ctx.fillStyle = "#a67346";
+      ctx.beginPath();
+      ctx.arc(320, 265, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 跑者（本壘 -> 一壘簡化動畫）
+      if (runner.active) {
+        const rx = 320 + (460 - 320) * runner.t;
+        const ry = 380 + (260 - 380) * runner.t;
+        ctx.fillStyle = "#ffeb3b";
+        ctx.beginPath();
+        ctx.arc(rx, ry, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 球
+      if (ball.active) {
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function tick() {
+      if (ball.active) {
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+        if (ball.y < 60 || ball.x < 40 || ball.x > 600) ball.active = false;
+      }
+      if (runner.active) {
+        runner.t += 0.025;
+        if (runner.t >= 1) runner.active = false;
+      }
+      drawField();
+      requestAnimationFrame(tick);
+    }
+
+    document.getElementById("playBtn").onclick = () => {
+      ball = { x: 320, y: 265, active: true, vx: (Math.random() - 0.5) * 3, vy: 4.5 };
+      const skillNote = intlCheckbox.checked ? "教練技能已停用" : "套用教練技能";
+      statusEl.textContent = `投球中（${skillNote}）`;
+    };
+
+    document.getElementById("hitBtn").onclick = () => {
+      ball = { x: 320, y: 375, active: true, vx: 5.5, vy: -5.2 };
+      runner = { t: 0, active: true };
+      statusEl.textContent = "安打！跑者往一壘推進";
+    };
+
+    tick();
+  </script>
+</body>
+</html>
