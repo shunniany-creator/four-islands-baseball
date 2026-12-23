@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "max_selected_default": 4,
+  "pitch_styles": [
+    { "id": "overhand", "label": "高壓" },
+    { "id": "three_quarter", "label": "斜肩" },
+    { "id": "sidearm", "label": "側投" },
+    { "id": "submarine", "label": "低肩／下勾" }
+  ],
+  "batter_sides": [
+    { "id": "R", "label": "右打 (R)" },
+    { "id": "L", "label": "左打 (L)" },
+    { "id": "S", "label": "左右開弓 (S)" }
+  ],
+  "field_positions": [
+    { "id": "C", "label": "捕手 (C)" },
+    { "id": "1B", "label": "一壘手 (1B)" },
+    { "id": "2B", "label": "二壘手 (2B)" },
+    { "id": "3B", "label": "三壘手 (3B)" },
+    { "id": "SS", "label": "游擊手 (SS)" },
+    { "id": "LF", "label": "左外野 (LF)" },
+    { "id": "CF", "label": "中外野 (CF)" },
+    { "id": "RF", "label": "右外野 (RF)" }
+  ],
+  "pitches": [
+    { "id": "four_seam", "name": "四縫線速球", "category": "fastball", "base_velo_offset": 0 },
+    { "id": "two_seam", "name": "二縫線／伸卡", "category": "sinker", "base_velo_offset": -2 },
+    { "id": "slider", "name": "滑球", "category": "breaking", "base_velo_offset": -11 },
+    { "id": "curveball", "name": "曲球", "category": "breaking", "base_velo_offset": -18 },
+    { "id": "changeup", "name": "變速球", "category": "offspeed", "base_velo_offset": -12 },
+    { "id": "splitter", "name": "指叉球", "category": "fork", "base_velo_offset": -9 },
+    { "id": "cutter", "name": "卡特球", "category": "cutter", "base_velo_offset": -6 }
+  ]
+}
