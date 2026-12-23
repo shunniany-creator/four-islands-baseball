@@ -5,60 +5,170 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>四島棒球｜單場轉播</title>
   <style>
-    :root { --bg: #0f1419; --panel: #19222c; --line: #2d3b4a; --text: #eef3f8; --accent: #4caf50; }
-    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 18px; }
-    .wrap { max-width: 980px; margin: 0 auto; }
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-    .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
-    button, a.btn { background: #10171e; color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; text-decoration: none; cursor: pointer; font-size: 14px; }
-    button.active { background: var(--accent); color: #08130a; font-weight: 700; border-color: var(--accent); }
-    .stage { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; margin-top: 12px; }
-    canvas { width: 100%; height: auto; background: #1b5e20; border-radius: 10px; border: 2px solid #3c8c40; display: block; }
-    .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; font-size: 13px; }
-    .box { background: #10171e; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
-    .zone { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 90px; height: 90px; margin-top: 6px; }
-    .zone div { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-size: 11px; }
-    .log { max-height: 210px; overflow: auto; font-size: 13px; line-height: 1.6; margin-top: 8px; }
-    .log div { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .skills { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; font-size: 14px; }
+    :root {
+      --bg: #0f1419;
+      --panel: #19222c;
+      --line: #2d3b4a;
+      --text: #eef3f8;
+      --muted: #9fb0c2;
+      --accent: #4caf50;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 18px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 10px 0;
+    }
+    button, a.btn {
+      background: #10171e;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 12px;
+      text-decoration: none;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.active {
+      background: var(--accent);
+      color: #08130a;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+    .meta { color: var(--muted); font-size: 13px; }
+    .stage {
+      display: grid;
+      grid-template-columns: 1.52fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      background: #1b5e20;
+      border-radius: 10px;
+      border: 2px solid #3c8c40;
+      display: block;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 6px;
+    }
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .box {
+      background: #10171e;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .zone {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      width: 84px;
+      height: 84px;
+      margin-top: 6px;
+    }
+    .zone div {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+    .log {
+      max-height: 290px;
+      overflow: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 8px;
+    }
+    .log div {
+      padding: 5px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .skills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
     .buff { color: #81c784; }
     .debuff { color: #ff8a80; }
-    @media (max-width: 820px) { .stage, .skills { grid-template-columns: 1fr; } }
+    .warn { color: #ffd54f; font-size: 13px; margin-top: 6px; }
+    @media (max-width: 840px) {
+      .stage, .skills { grid-template-columns: 1fr; }
+      .hud { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="bar">
       <a class="btn" href="./lobby.html">← 回主頁賽程</a>
-      <span id="matchBadge"></span>
+      <span id="matchBadge" class="meta"></span>
+      <span id="profileBadge" class="meta"></span>
     </div>
 
     <div class="card">
       <h2 id="title" style="margin:0 0 8px;">載入比賽中...</h2>
 
       <div class="bar" id="modes">
-        <button data-m="highlights">看精華</button>
-        <button data-m="player_only">只看我</button>
-        <button data-m="full" class="active">完整轉播</button>
-        <button data-m="result">直接看結果</button>
+        <button data-m="highlights" type="button">看精華</button>
+        <button data-m="player_only" type="button">只看我</button>
+        <button data-m="full" class="active" type="button">完整轉播</button>
+        <button data-m="result" type="button">直接看結果</button>
       </div>
 
       <div class="bar" id="speeds">
-        <button data-s="0.5">0.5x</button>
-        <button data-s="1" class="active">1x</button>
-        <button data-s="2">2x</button>
-        <button id="playPitchBtn" type="button">播放下一球</button>
+        <button data-s="0.5" type="button">0.5x</button>
+        <button data-s="1" class="active" type="button">1x</button>
+        <button data-s="2" type="button">2x</button>
+        <button id="playPitchBtn" type="button">下一打席</button>
         <button id="autoPlayBtn" type="button">自動播</button>
-        <button id="prevAbBtn" type="button">上一打席</button>
-        <button id="nextAbBtn" type="button">下一打席</button>
+        <button id="finishGameBtn" type="button">跳至完賽</button>
       </div>
 
       <div class="stage">
         <div>
-          <canvas id="field" width="640" height="400"></canvas>
+          <canvas id="field" width="640" height="420"></canvas>
+          <div class="legend">
+            <span>● 黃：棒球（含彈跳／弧高）</span>
+            <span>● 藍：跑者（依序踩壘）</span>
+            <span>● 橘：守備員</span>
+            <span>-- 虛線：守備傳球路徑</span>
+          </div>
           <div class="hud">
             <div class="box" id="scoreBox">比數：0 - 0｜1局上</div>
-            <div class="box" id="metricBox">球速：--｜初速：--</div>
+            <div class="box" id="metricBox">球種：--｜球速：--</div>
             <div class="box">
               九宮格熱區
               <div class="zone" id="zoneGrid"></div>
@@ -68,17 +178,22 @@
 
         <div class="box">
           <strong>轉播事件流</strong>
+          <div id="modeNote" class="meta" style="margin-top:4px;">完整轉播：逐打席呈現投球、彈道與守備傳球。</div>
           <div class="log" id="eventLog"></div>
         </div>
       </div>
 
       <div class="skills" id="skillsBox"></div>
+      <div class="warn" id="statusWarn"></div>
     </div>
   </div>
 
   <script type="module">
     import { resolveManagerSkills } from "../src/rules_engine.js";
     import { filterReplayEvents } from "../src/replay_filter.js";
+    import { BASES_XY, FIELDER_POS, createPlayTimeline, lerp, samplePolyline } from "../src/field_physics.js";
+    import { simulateAtBat } from "../src/at_bat_engine.js";
+    import { loadSaveWithCloud } from "../src/save_sync.js";
 
     const q = new URLSearchParams(location.search);
     const matchId = q.get("matchId") || "M01";
@@ -86,15 +201,25 @@
     const homeName = q.get("home") || "主隊";
     const isIntl = q.get("intl") === "1";
 
-    document.getElementById("matchBadge").textContent = `場次：${matchId}${isIntl ? "｜國際賽（技能停用）" : ""}`;
+    const MODE_NOTES = {
+      highlights: "看精華：只顯示得分、長打與收尾打席。",
+      player_only: "只看我：僅顯示本人相關打席與收尾事件。",
+      full: "完整轉播：逐打席呈現投球、彈道與守備傳球。",
+      result: "直接看結果：收合逐球動畫，顯示最終比數與摘要。"
+    };
+
+    document.getElementById("matchBadge").textContent =
+      `場次：${matchId}${isIntl ? "｜國際賽（技能停用）" : ""}`;
     document.getElementById("title").textContent = `${awayName}（客） vs ${homeName}（主）`;
 
     const canvas = document.getElementById("field");
     const ctx = canvas.getContext("2d");
     const zoneGrid = document.getElementById("zoneGrid");
     const eventLog = document.getElementById("eventLog");
+    const modeNote = document.getElementById("modeNote");
     const scoreBox = document.getElementById("scoreBox");
     const metricBox = document.getElementById("metricBox");
+    const statusWarn = document.getElementById("statusWarn");
 
     for (let i = 1; i <= 9; i++) {
       const cell = document.createElement("div");
@@ -104,106 +229,220 @@
 
     let mode = "full";
     let speed = 1;
-    let atBat = 1;
+    let atBat = 0;
     let awayScore = 0;
     let homeScore = 0;
-    let autoTimer = null;
+    let isFinished = false;
     let events = [];
-    let anim = { active: false, t: 0, hit: false, bases: 0 };
+    let play = null;
+    let elapsed = 0;
+    let lastTs = performance.now();
+    let autoTimer = null;
+
+    let pitchCatalog = [];
+    let awayTeam = null;
+    let homeTeam = null;
+    let playerProfile = null;
+
+    function stopAuto() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        document.getElementById("autoPlayBtn").textContent = "自動播";
+      }
+    }
 
     function renderLog() {
-      const list = filterReplayEvents(events, { mode, playerId: "me" });
+      modeNote.textContent = MODE_NOTES[mode] || "";
       if (mode === "result") {
-        eventLog.innerHTML = `<div><strong>直接看結果：</strong>${awayName} ${awayScore} - ${homeScore} ${homeName}（共 ${atBat} 打席）</div>`;
+        eventLog.innerHTML = `
+          <div><strong>完賽／目前比數：</strong>${awayName} ${awayScore} - ${homeScore} ${homeName}（共 ${atBat} 打席）</div>
+          ${events.filter(e => e.isScoring || e.isEnding).slice(-5).reverse().map(e => `<div>#${e.ab} ${e.text}</div>`).join("")}
+        `;
         return;
       }
+      const list = filterReplayEvents(events, { mode, playerId: "me" });
       eventLog.innerHTML = list.length
         ? list.slice().reverse().map(e => `<div>#${e.ab} ${e.text}</div>`).join("")
-        : `<div>目前模式尚無符合的事件，按「播放下一球」產生。</div>`;
+        : `<div>目前模式尚無符合的事件，按「下一打席」繼續。</div>`;
     }
 
-    function playOnePitch() {
-      const hit = Math.random() > 0.58;
-      const isScoring = hit && Math.random() > 0.65;
-      const isExtra = hit && Math.random() > 0.5;
-      const isMine = Math.random() > 0.65;
-      const velo = (139 + Math.random() * 17).toFixed(1);
-      const exitVelo = hit ? (132 + Math.random() * 32).toFixed(1) : "--";
-      const hot = Math.floor(Math.random() * 9);
-
-      if (isScoring) {
-        if (atBat % 2 === 1) awayScore += 1;
+    function applyOutcomeScore(outcome, currentAb) {
+      if (outcome === "hr") {
+        if (currentAb % 2 === 1) awayScore += 1;
         else homeScore += 1;
-      }
-
-      const text = hit
-        ? `${isScoring ? "【得分】" : ""}安打！初速 ${exitVelo} km/h（球速 ${velo}）`
-        : `投出 ${velo} km/h，打席 #${atBat} 攻守交鋒`;
-
-      events.push({
-        ab: atBat,
-        playerId: isMine ? "me" : "npc",
-        isScoring,
-        isExtraBaseHit: isExtra,
-        isEnding: false,
-        text
-      });
-
-      anim = { active: true, t: 0, hit, bases: hit ? (isExtra ? 2 : 1) : 0 };
-      const inning = Math.min(9, Math.floor((atBat - 1) / 3) + 1);
-      const half = atBat % 2 === 1 ? "上" : "下";
-      scoreBox.textContent = `比數：${awayScore} - ${homeScore}｜${inning}局${half}`;
-      metricBox.textContent = `球速：${velo} km/h｜初速：${exitVelo}`;
-      [...zoneGrid.children].forEach((el, idx) => {
-        el.style.background = idx === hot ? "rgba(255, 112, 67, 0.6)" : "rgba(255,255,255,0.08)";
-      });
-      renderLog();
-    }
-
-    function drawField() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      // 草地與內野紅土
-      ctx.fillStyle = "#2e7d32";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#c68b59";
-      ctx.beginPath();
-      ctx.moveTo(320, 105); ctx.lineTo(485, 240); ctx.lineTo(320, 375); ctx.lineTo(155, 240);
-      ctx.closePath(); ctx.fill();
-
-      // 壘包
-      const bases = [[320, 375], [485, 240], [320, 105], [155, 240]];
-      ctx.fillStyle = "#fff";
-      for (const [x, y] of bases) ctx.fillRect(x - 7, y - 7, 14, 14);
-
-      // 投手丘
-      ctx.fillStyle = "#a67346";
-      ctx.beginPath(); ctx.arc(320, 250, 15, 0, Math.PI * 2); ctx.fill();
-
-      // 球與跑者動畫
-      if (mode !== "result" && anim.active) {
-        const p = Math.min(1, anim.t);
-        const bx = anim.hit ? 320 + 205 * p : 320;
-        const by = anim.hit ? 365 - 265 * p : 250 + 115 * p;
-        ctx.fillStyle = "#ffeb3b";
-        ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
-
-        if (anim.hit) {
-          const target = anim.bases >= 2 ? [320, 105] : [485, 240];
-          const rx = 320 + (target[0] - 320) * p;
-          const ry = 375 + (target[1] - 375) * p;
-          ctx.fillStyle = "#00e5ff";
-          ctx.beginPath(); ctx.arc(rx, ry, 9, 0, Math.PI * 2); ctx.fill();
+      } else if (outcome === "double" || outcome === "triple") {
+        if (Math.random() < 0.35) {
+          if (currentAb % 2 === 1) awayScore += 1;
+          else homeScore += 1;
         }
       }
     }
 
-    function loop() {
-      if (anim.active) {
-        anim.t += 0.022 * speed;
-        if (anim.t >= 1) anim.active = false;
+    function nextAtBat() {
+      if (isFinished) return;
+      atBat += 1;
+
+      const pitchPool = playerProfile?.role === "pitcher" && Array.isArray(playerProfile?.pitches) && playerProfile.pitches.length
+        ? pitchCatalog.filter(p => playerProfile.pitches.includes(p.id))
+        : pitchCatalog;
+
+      const sim = simulateAtBat({
+        pitchCatalog: pitchPool.length ? pitchPool : pitchCatalog,
+        pitchStyle: playerProfile?.role === "pitcher" ? playerProfile.pitchStyle : "three_quarter",
+        throwsHand: playerProfile?.role === "pitcher" ? playerProfile.throwsHand : "R",
+        batsHand: playerProfile?.role === "batter" ? playerProfile.batsHand : (atBat % 2 === 0 ? "L" : "R"),
+        isInternationalCup: isIntl,
+        awayTeam,
+        homeTeam,
+      });
+
+      play = sim.timeline || createPlayTimeline({ hitType: sim.hitType || "ground", outcome: sim.outcome || "out_1b" });
+      elapsed = 0;
+
+      applyOutcomeScore(sim.outcome, atBat);
+
+      const isEnding = atBat >= 27;
+      if (isEnding) {
+        isFinished = true;
+        stopAuto();
       }
-      drawField();
-      requestAnimationFrame(loop);
+
+      events.push({
+        ab: atBat,
+        playerId: Math.random() > 0.55 ? "me" : "npc",
+        isScoring: sim.outcome === "hr",
+        isExtraBaseHit: sim.outcome === "double" || sim.outcome === "triple" || sim.outcome === "hr",
+        isEnding,
+        text: sim.summary + (isEnding ? "｜比賽結束" : ""),
+      });
+
+      metricBox.textContent = `${sim.pitchName} ${sim.pitchVelo}km/h｜${sim.hitLabel}`;
+      const hot = Math.floor(Math.random() * 9);
+      [...zoneGrid.children].forEach((el, idx) => {
+        el.style.background = idx === hot ? "rgba(255, 112, 67, 0.62)" : "rgba(255, 255, 255, 0.08)";
+      });
+      renderLog();
+    }
+
+    function finishGameNow() {
+      stopAuto();
+      while (!isFinished && atBat < 27) {
+        nextAtBat();
+      }
+      mode = "result";
+      document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("active", b.dataset.m === "result"));
+      play = null;
+      renderLog();
+    }
+
+    function drawFieldBase() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#2e7d32";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#c68b59";
+      ctx.beginPath();
+      ctx.moveTo(...BASES_XY["2B"]);
+      ctx.lineTo(...BASES_XY["1B"]);
+      ctx.lineTo(...BASES_XY.home);
+      ctx.lineTo(...BASES_XY["3B"]);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      for (const k of ["home", "1B", "2B", "3B"]) {
+        const [x, y] = BASES_XY[k];
+        ctx.fillRect(x - 6, y - 6, 12, 12);
+      }
+
+      for (const [k, [x, y]] of Object.entries(FIELDER_POS)) {
+        ctx.fillStyle = "#ff9800";
+        ctx.beginPath();
+        ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "10px sans-serif";
+        ctx.fillText(k, x - 7, y - 10);
+      }
+    }
+
+    function draw(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000) * speed;
+      lastTs = now;
+      if (play) elapsed += dt;
+
+      drawFieldBase();
+
+      if (play && mode !== "result") {
+        const { pitch, hit, throw: th } = play.durations;
+        const total = pitch + hit + th;
+        const t = Math.min(elapsed, total);
+
+        const runnerProgress = Math.min(1, Math.max(0, (elapsed - pitch * 0.6) / Math.max(0.2, hit + th)));
+        const [rx, ry] = samplePolyline(play.runnerPath, runnerProgress);
+        ctx.fillStyle = "#00e5ff";
+        ctx.beginPath();
+        ctx.arc(rx, ry, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        let bx = BASES_XY.pitcher[0];
+        let by = BASES_XY.pitcher[1];
+        let lift = 0;
+
+        if (t < pitch) {
+          const p = t / pitch;
+          bx = lerp(BASES_XY.pitcher[0], BASES_XY.home[0], p);
+          by = lerp(BASES_XY.pitcher[1], BASES_XY.home[1], p);
+        } else if (t < pitch + hit) {
+          const p = (t - pitch) / hit;
+          const [cx, cy] = play.catchPos;
+          bx = lerp(BASES_XY.home[0], cx, p);
+          by = lerp(BASES_XY.home[1], cy, p);
+
+          if (play.hitType === "fly") {
+            lift = Math.sin(p * Math.PI) * 58;
+            ctx.fillStyle = "rgba(0,0,0,0.35)";
+            ctx.beginPath();
+            ctx.ellipse(bx, by, 7, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (play.hitType === "ground") {
+            lift = Math.abs(Math.sin(p * Math.PI * 2.6)) * (1 - p) * 14;
+          }
+        } else if (play.throwTarget) {
+          const p = (t - pitch - hit) / th;
+          const [cx, cy] = play.catchPos;
+          const [tx, ty] = BASES_XY[play.throwTarget];
+          bx = lerp(cx, tx, p);
+          by = lerp(cy, ty, p);
+
+          ctx.strokeStyle = "rgba(255,255,255,0.5)";
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          [bx, by] = play.catchPos;
+        }
+
+        ctx.fillStyle = "#ffeb3b";
+        ctx.beginPath();
+        ctx.arc(bx, by - lift, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (elapsed >= total) {
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 20px sans-serif";
+          ctx.fillText(play.callText, 24, 34);
+        }
+      }
+
+      const inn = Math.min(9, Math.floor((Math.max(1, atBat) - 1) / 3) + 1);
+      const half = atBat % 2 === 1 ? "上" : "下";
+      scoreBox.textContent = `比數：${awayScore} - ${homeScore}｜${isFinished ? "完賽" : `${inn}局${half}`}`;
+      requestAnimationFrame(draw);
     }
 
     document.querySelectorAll("#modes button").forEach(btn => {
@@ -218,39 +457,70 @@
       btn.onclick = () => {
         speed = Number(btn.dataset.s);
         document.querySelectorAll("#speeds button[data-s]").forEach(b => b.classList.toggle("active", b === btn));
+        if (autoTimer) {
+          stopAuto();
+          document.getElementById("autoPlayBtn").click();
+        }
       };
     });
 
-    document.getElementById("playPitchBtn").onclick = playOnePitch;
-    document.getElementById("autoPlayBtn").onclick = (e) => {
+    document.getElementById("playPitchBtn").onclick = nextAtBat;
+    document.getElementById("finishGameBtn").onclick = finishGameNow;
+    document.getElementById("autoPlayBtn").onclick = (btn) => {
       if (autoTimer) {
-        clearInterval(autoTimer);
-        autoTimer = null;
-        e.target.textContent = "自動播";
-      } else {
-        autoTimer = setInterval(playOnePitch, 1400 / speed);
-        e.target.textContent = "停止";
+        stopAuto();
+      } else if (!isFinished) {
+        btn.target?.remove?.();
+        autoTimer = setInterval(() => {
+          if (isFinished) { stopAuto(); return; }
+          nextAtBat();
+        }, Math.max(450, 1800 / speed));
+        document.getElementById("autoPlayBtn").textContent = "停止";
       }
     };
-    document.getElementById("prevAbBtn").onclick = () => { atBat = Math.max(1, atBat - 1); renderLog(); };
-    document.getElementById("nextAbBtn").onclick = () => { atBat += 1; playOnePitch(); };
 
-    fetch("../config/opening_spec.json")
-      .then(r => r.json())
-      .then(spec => {
-        const teams = spec?.teams?.pro_16 || [];
-        const away = teams.find(t => t.name === awayName);
-        const home = teams.find(t => t.name === homeName);
-        const aS = resolveManagerSkills(away, { isInternationalCup: isIntl });
-        const hS = resolveManagerSkills(home, { isInternationalCup: isIntl });
-        document.getElementById("skillsBox").innerHTML = `
-          <div class="box"><strong>客場：${awayName}</strong><br/><span class="buff">增益：${aS.buff}</span><br/><span class="debuff">減益：${aS.debuff}</span></div>
-          <div class="box"><strong>主場：${homeName}</strong><br/><span class="buff">增益：${hS.buff}</span><br/><span class="debuff">減益：${hS.debuff}</span></div>
-        `;
-      });
+    Promise.all([
+      fetch("../config/opening_spec.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("../config/pitch_catalog.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+      loadSaveWithCloud().catch(() => null),
+    ]).then(([spec, cat, saved]) => {
+      const teams = spec?.teams?.pro_16 || [];
+      pitchCatalog = cat?.pitches || [];
+      playerProfile = saved?.playerProfile || null;
 
-    playOnePitch();
-    loop();
+      if (playerProfile) {
+        const roleLabel = playerProfile.role === "pitcher" ? "投手" : "野手";
+        document.getElementById("profileBadge").textContent =
+          `｜操作：${playerProfile.name || "自訂球員"}（${roleLabel}）`;
+      }
+
+      awayTeam = teams.find(t => t.name === awayName) || null;
+      homeTeam = teams.find(t => t.name === homeName) || null;
+
+      const aS = resolveManagerSkills(awayTeam, { isInternationalCup: isIntl });
+      const hS = resolveManagerSkills(homeTeam, { isInternationalCup: isIntl });
+
+      document.getElementById("skillsBox").innerHTML = `
+        <div class="box">
+          <strong>客場：${awayName}</strong><br/>
+          <span class="buff">增益：${aS.buff}</span><br/>
+          <span class="debuff">減益：${aS.debuff}</span>
+        </div>
+        <div class="box">
+          <strong>主場：${homeName}</strong><br/>
+          <span class="buff">增益：${hS.buff}</span><br/>
+          <span class="debuff">減益：${hS.debuff}</span>
+        </div>
+      `;
+
+      if (!spec || !cat) {
+        statusWarn.textContent = "部分設定檔未載入，已改用內建安全預設結算。";
+      }
+
+      nextAtBat();
+    });
+
+    requestAnimationFrame(draw);
   </script>
 </body>
 </html>
