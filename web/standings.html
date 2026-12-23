@@ -22,14 +22,8 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h3 style="margin:0 0 10px;">第 1 季・職棒 16 隊戰績</h3>
-      <div class="tabs" id="islandTabs">
-        <button data-island="all" class="active">全部</button>
-        <button data-island="fanshu">番薯島</button>
-        <button data-island="burger">漢堡島</button>
-        <button data-island="porkcutlet">豬排島</button>
-        <button data-island="kimchi">泡菜島</button>
-      </div>
+      <h3 id="leagueTitle" style="margin:0 0 10px;">職棒戰績</h3>
+      <div class="tabs" id="islandTabs"></div>
       <table>
         <thead>
           <tr><th>#</th><th>球隊</th><th>島嶼</th><th>技能摘要</th></tr>
@@ -47,35 +41,52 @@
   </nav>
 
   <script type="module">
+    const KEY = "fib_my_team";
     let teams = [];
+    let islands = [];
     let currentIsland = "all";
-    const myTeam = "蒼藍騎士團";
+    const myTeam = localStorage.getItem(KEY) || "";
 
-    function render() {
-      const list = currentIsland === "all" ? teams : teams.filter(t => t.island === currentIsland);
-      document.getElementById("rows").innerHTML = list.map((t, i) => `
-        <tr class="${t.name === myTeam ? "mine" : ""}">
-          <td>${i + 1}</td>
-          <td>${t.name}${t.name === myTeam ? "（我的球隊）" : ""}</td>
-          <td>${t.island}</td>
-          <td>${t.buff || ""}</td>
-        </tr>
-      `).join("");
+    function renderTabs() {
+      const tabs = document.getElementById("islandTabs");
+      const allBtn = `<button data-island="all" class="${currentIsland === "all" ? "active" : ""}">全部</button>`;
+      const islandBtns = islands.map(isl =>
+        `<button data-island="${isl.id}" class="${currentIsland === isl.id ? "active" : ""}">${isl.label}</button>`
+      ).join("");
+      tabs.innerHTML = allBtn + islandBtns;
+      tabs.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => {
+          currentIsland = btn.dataset.island;
+          renderTabs();
+          renderRows();
+        };
+      });
     }
 
-    document.querySelectorAll("#islandTabs button").forEach(btn => {
-      btn.onclick = () => {
-        currentIsland = btn.dataset.island;
-        document.querySelectorAll("#islandTabs button").forEach(b => b.classList.toggle("active", b === btn));
-        render();
-      };
-    });
+    function renderRows() {
+      const list = currentIsland === "all" ? teams : teams.filter(t => t.island === currentIsland);
+      document.getElementById("rows").innerHTML = list.map((t, i) => {
+        const isMine = myTeam && t.name === myTeam;
+        return `
+          <tr class="${isMine ? "mine" : ""}">
+            <td>${i + 1}</td>
+            <td>${t.name}${isMine ? "（我的球隊）" : ""}</td>
+            <td>${t.island || "-"}</td>
+            <td>${t.buff || t.skill_summary || "-"}</td>
+          </tr>
+        `;
+      }).join("");
+    }
 
     fetch("../config/opening_spec.json")
       .then(r => r.json())
       .then(spec => {
         teams = spec?.teams?.pro_16 || [];
-        render();
+        islands = spec?.islands || [];
+        const season = spec?.season ?? 1;
+        document.getElementById("leagueTitle").textContent = `第 ${season} 季・職棒 ${teams.length} 隊戰績`;
+        renderTabs();
+        renderRows();
       });
   </script>
 </body>
