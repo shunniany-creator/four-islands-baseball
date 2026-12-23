@@ -1,0 +1,13 @@
+{
+  "season": 1,
+  "retention_policy": "keep_latest_n_full_replays_only",
+  "leagues": {
+    "pro_16": { "teams": 16, "fatigue_rank": 1 },
+    "industrial_8": { "teams": 8, "fatigue_rank": 2, "weekly_random_stat_bonus": 1 },
+    "college_6": { "teams": 6, "fatigue_rank": 3, "direct_top_3_awards": true }
+  },
+  "international_cup": {
+    "manager_skills_disabled": true,
+    "notes": "摘要存檔範例，未附完整逐球回放"
+  }
+}
