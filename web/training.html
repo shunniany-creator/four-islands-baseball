@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>四島棒球｜球員訓練</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #19222c;
+      --panel-2: #10171e;
+      --line: #2d3b4a;
+      --text: #eef3f8;
+      --muted: #9fb0c2;
+      --accent: #22c55e;
+      --accent-ink: #052e16;
+      --warn: #fbbf24;
+      --danger: #fca5a5;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .meters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+    .drills { display: grid; gap: 10px; }
+    .drill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .drill small { color: var(--muted); display: block; margin-top: 3px; }
+    button, select, a.btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 12px;
+      text-decoration: none;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .section-title { margin: 0 0 8px; font-size: 15px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+    }
+    .stat .val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .log {
+      max-height: 240px;
+      overflow: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 6px;
+    }
+    .log div { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .msg { margin-top: 10px; font-size: 13px; color: #86efac; min-height: 18px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card top">
+      <div>
+        <h2 id="playerTitle" style="margin:0;">球員訓練中心</h2>
+        <div id="playerMeta" style="color:var(--muted);font-size:13px;margin-top:4px;">載入存檔中…</div>
+        <div class="meters" id="meters"></div>
+      </div>
+      <div class="toolbar">
+        <select id="tierSelect" aria-label="聯盟強度">
+          <option value="pro">職棒（疲勞 1.3）</option>
+          <option value="industrial">社會人（疲勞 1.0）</option>
+          <option value="college">大學（疲勞 0.7）</option>
+        </select>
+        <button id="playGameBtn" type="button">出賽 1 場</button>
+        <button id="refillApBtn" type="button">補滿行動點</button>
+        <button id="offseasonBtn" type="button">休賽季回收</button>
+        <button id="nextSeasonBtn" type="button">推進球季（退化檢核）</button>
+        <a class="btn" href="./index.html">回首頁</a>
+        <a class="btn" href="./lobby.html">賽程大廳</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h3 class="section-title">訓練菜單（6＋6＋2 對齊）</h3>
+        <div class="drills" id="drillList"></div>
+        <div class="msg" id="feedback"></div>
+      </section>
+
+      <section class="card">
+        <h3 class="section-title" id="roleStatsTitle">路線能力（6 項）</h3>
+        <div class="stats" id="roleStatsBox"></div>
+
+        <h3 class="section-title">共通生涯／養成（2 項）</h3>
+        <div class="stats" id="commonStatsBox" style="grid-template-columns: repeat(2, 1fr);"></div>
+
+        <h3 class="section-title" style="margin-top:12px;">訓練與結算紀錄</h3>
+        <div class="log" id="logBox"></div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      STAT_KEYS,
+      STAT_LABELS,
+      getTrainingMenu,
+      ensureStats,
+      applyTraining,
+      applyGameFatigue,
+      applyOffseasonRecovery,
+      applyAgingStep,
+    } from "../src/training_engine.js";
+
+    const FALLBACK_KEY = "fib_training_fallback_v2";
+    let saveSync = null;
+    try {
+      saveSync = await import("../src/save_sync.js");
+    } catch (_) {
+      saveSync = null;
+    }
+
+    let savedState = { profileId: "default", myTeam: "", season: 1, playerProfile: null };
+    let player = {
+      name: "島民新秀",
+      team: "",
+      role: "pitcher",
+      age: 18,
+      actionPoints: 6,
+      actionPointsMax: 6,
+      fatigue: 0,
+      stats: ensureStats("pitcher", {}),
+      logs: [],
+    };
+
+    function pushLog(text) {
+      player.logs = [{ at: new Date().toLocaleTimeString("zh-Hant", { hour12: false }), text }, ...(player.logs || [])].slice(0, 30);
+    }
+
+    async function loadInitial() {
+      if (saveSync?.loadSaveWithCloud) {
+        try {
+          const remote = await saveSync.loadSaveWithCloud();
+          if (remote) savedState = { ...savedState, ...remote };
+        } catch (_) {}
+      }
+      const rawProfile = savedState.playerProfile || (() => {
+        try {
+          const raw = localStorage.getItem(FALLBACK_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      })();
+
+      const role = rawProfile?.role === "batter" ? "batter" : "pitcher";
+      player = {
+        name: rawProfile?.name || "島民新秀",
+        team: rawProfile?.team || savedState.myTeam || "",
+        role,
+        age: rawProfile?.age ?? 18,
+        actionPoints: rawProfile?.actionPoints ?? rawProfile?.action_points ?? 6,
+        actionPointsMax: rawProfile?.actionPointsMax ?? rawProfile?.action_points_max ?? 6,
+        fatigue: rawProfile?.fatigue ?? 0,
+        stats: ensureStats(role, rawProfile?.stats || {}),
+        logs: Array.isArray(rawProfile?.logs) ? rawProfile.logs : [],
+      };
+    }
+
+    function persist() {
+      savedState.playerProfile = player;
+      if (player.team) savedState.myTeam = player.team;
+      try { localStorage.setItem(FALLBACK_KEY, JSON.stringify(player)); } catch (_) {}
+      if (saveSync?.saveLocalSave) {
+        try { savedState = saveSync.saveLocalSave(savedState); } catch (_) {}
+      }
+    }
+
+    function setFeedback(text, isError = false) {
+      const el = document.getElementById("feedback");
+      el.style.color = isError ? "var(--danger)" : "#86efac";
+      el.textContent = text;
+    }
+
+    function render() {
+      const isBatter = player.role === "batter";
+      const roleLabel = isBatter ? "野手" : "投手";
+      const agingNote = player.age >= 35 ? "明顯退化期（-2/-3）" : player.age >= 32 ? "輕度退化期（-1/-2）" : "成長／巔峰期";
+
+      document.getElementById("playerTitle").textContent = `${player.name} · ${player.team || "未定隊"}`;
+      document.getElementById("playerMeta").textContent = `路線：${roleLabel}｜年齡：${player.age} 歲｜${agingNote}`;
+
+      document.getElementById("meters").innerHTML = `
+        <span class="pill">行動點 ${player.actionPoints} / ${player.actionPointsMax}</span>
+        <span class="pill">累積疲勞 ${Number(player.fatigue || 0).toFixed(1)}</span>
+        <span class="pill">第 ${savedState.season || 1} 季</span>
+      `;
+
+      const menu = getTrainingMenu(player.role);
+      document.getElementById("drillList").innerHTML = menu.map(d => {
+        const gainText = Object.entries(d.gains || {})
+          .map(([k, v]) => `${STAT_LABELS[k] || k} +${v}`)
+          .join("、");
+        const fatText = d.fatigueGain >= 0 ? `疲勞 +${d.fatigueGain}` : `疲勞 ${d.fatigueGain}`;
+        return `
+          <div class="drill">
+            <div>
+              <strong>${d.label}</strong>
+              <small>${gainText || "保養恢復"}｜AP -${d.apCost}｜${fatText}</small>
+            </div>
+            <button class="primary" data-drill="${d.id}" ${player.actionPoints < d.apCost ? "disabled" : ""}>執行</button>
+          </div>
+        `;
+      }).join("");
+
+      const roleKeys = STAT_KEYS[player.role] || STAT_KEYS.pitcher;
+      document.getElementById("roleStatsTitle").textContent = `${roleLabel}能力（6 項）`;
+      document.getElementById("roleStatsBox").innerHTML = roleKeys.map(k => `
+        <div class="stat">
+          <span style="color:var(--muted)">${STAT_LABELS[k]} (${k})</span>
+          <div class="val">${Number(player.stats[k] ?? 55).toFixed(1)}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("commonStatsBox").innerHTML = STAT_KEYS.common.map(k => `
+        <div class="stat">
+          <span style="color:var(--muted)">${STAT_LABELS[k]} (${k})</span>
+          <div class="val">${Number(player.stats[k] ?? 55).toFixed(1)}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("logBox").innerHTML = player.logs.length
+        ? player.logs.map(l => `<div><span style="color:var(--muted)">[${l.at}]</span> ${l.text}</div>`).join("")
+        : `<div style="color:var(--muted)">尚無紀錄</div>`;
+
+      document.querySelectorAll("[data-drill]").forEach(btn => {
+        btn.onclick = () => {
+          const res = applyTraining(player, btn.dataset.drill);
+          if (!res.ok) {
+            setFeedback(res.reason, true);
+            return;
+          }
+          player = res.player;
+          const summary = Object.entries(res.gainsApplied)
+            .map(([k, v]) => `${STAT_LABELS[k] || k} +${v}`)
+            .join("、");
+          pushLog(`訓練「${res.drill.label}」：${summary || "完成"}`);
+          persist();
+          setFeedback(`完成「${res.drill.label}」`);
+          render();
+        };
+      });
+    }
+
+    document.getElementById("playGameBtn").onclick = () => {
+      const tier = document.getElementById("tierSelect").value;
+      const before = Number(player.fatigue || 0);
+      player = applyGameFatigue(player, tier);
+      const diff = (player.fatigue - before).toFixed(1);
+      pushLog(`出賽 1 場（${tier}）：疲勞 +${diff}（累計 ${player.fatigue.toFixed(1)}）`);
+      persist();
+      setFeedback(`已結算 1 場出賽疲勞（+${diff}）`);
+      render();
+    };
+
+    document.getElementById("refillApBtn").onclick = () => {
+      player.actionPoints = player.actionPointsMax;
+      pushLog(`補滿行動點（${player.actionPointsMax}/${player.actionPointsMax}）`);
+      persist();
+      setFeedback("行動點已補滿");
+      render();
+    };
+
+    document.getElementById("offseasonBtn").onclick = () => {
+      const before = Number(player.fatigue || 0);
+      player = applyOffseasonRecovery(player, 0.4);
+      pushLog(`休賽季回收：疲勞 ${before.toFixed(1)} → ${player.fatigue.toFixed(1)}`);
+      persist();
+      setFeedback("已完成休賽季疲勞回收（保留部分殘餘）");
+      render();
+    };
+
+    document.getElementById("nextSeasonBtn").onclick = () => {
+      savedState.season = (savedState.season || 1) + 1;
+      player.age = (player.age ?? 18) + 1;
+      player.actionPoints = player.actionPointsMax;
+      const aging = applyAgingStep(player);
+      player = aging.player;
+      if (aging.skipped) {
+        pushLog(`第 ${savedState.season} 季（${player.age} 歲）：${aging.reason}`);
+        setFeedback(`推進至第 ${savedState.season} 季（${aging.reason}）`);
+      } else {
+        const changed = Object.entries(aging.deltas)
+          .filter(([, d]) => d !== 0)
+          .map(([k, d]) => `${STAT_LABELS[k] || k} ${d}`)
+          .join("、");
+        pushLog(`第 ${savedState.season} 季（${player.age} 歲）退化：${changed || "無變動"}`);
+        setFeedback(`推進至第 ${savedState.season} 季，已執行退化檢核`);
+      }
+      persist();
+      render();
+    };
+
+    await loadInitial();
+    render();
+  </script>
+</body>
+</html>
